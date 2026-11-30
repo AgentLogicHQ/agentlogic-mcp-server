@@ -1,0 +1,13 @@
+name = "agentlogic-mcp"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Remote MCP server (Streamable HTTP) wrapping the five live AgentLogic
+# APIs. No secrets: the upstream base URLs are public configuration.
+[vars]
+FLAW_AUDIT_BASE_URL = "https://flaw-audit-api.agentlogic.workers.dev"
+BUSINESS_VERIFY_BASE_URL = "https://business-verify-api.agentlogic.workers.dev"
+FETCH_EXTRACT_BASE_URL = "https://fetch-extract-api.agentlogic.workers.dev"
+SITE_INTEL_BASE_URL = "https://site-intel-api.agentlogic.workers.dev"
+CHAIN_DATA_BASE_URL = "https://chain-data-api.agentlogic.workers.dev"

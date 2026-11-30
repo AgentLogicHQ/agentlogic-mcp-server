@@ -1,0 +1,1 @@
+{"description":"Shared MCP server for AgentLogic pay-per-call APIs, paid in USDC on Base via x402","main":"src/server.js","name":"agentlogic-mcp-server","scripts":{"start":"node src/server.js","test":"node test/run-mcp.js"},"type":"module","version":"1.0.0"}
