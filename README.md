@@ -1,6 +1,6 @@
 # AgentLogic MCP Server
 
-Thirty MCP tools wrapping the AgentLogic pay-per-call APIs, so any MCP
+Thirty-two MCP tools wrapping the AgentLogic pay-per-call APIs, so any MCP
 host can audit websites, verify businesses, fetch and extract web
 pages, run site intelligence checks, and read on-chain data. Every
 upstream call is paid per call in USDC on Base via the x402 protocol;
@@ -17,9 +17,9 @@ prices are stated in each tool's description.
 | Group | Tools | Upstream API |
 | --- | --- | --- |
 | Website flaw audit | audit_site ($0.05), check_site ($0.01) | Website Flaw Audit API |
-| Business verification | verify_business ($0.02) | Business Verification API |
+| Business verification | verify_business ($0.02), verify_business_deep ($0.05) | Business Verification API |
 | Fetch and extract | fetch_page ($0.005), extract_page ($0.005) | Fetch and Extract API |
-| Site intel | seo_audit ($0.05), link_check ($0.01), tech_stack ($0.02), mail_check ($0.005) | Site Intel API |
+| Site intel | seo_audit ($0.05), link_check ($0.01), tech_stack ($0.02), mail_check ($0.005), ai_visibility ($0.05) | Site Intel API |
 | Chain data | 21 read tools ($0.001 to $0.10): balances, token data, blocks, transactions, ENS, gas, wallet profile, Bitcoin and Lightning reads, Solana reads, UTXO cost basis | Chain Data API |
 
 ## How payment works
@@ -45,12 +45,15 @@ environment variables when pointing at local instances:
 
 ## Layout
 
-- `src/tools.js` — the 30 tool definitions and the upstream caller,
+- `src/tools.js` — the 32 tool definitions and the upstream caller,
   shared by both transports.
 - `src/server.js` — stdio transport (newline-delimited JSON-RPC 2.0).
 - `src/worker.js` — Cloudflare Worker implementing MCP Streamable
   HTTP, deployed as `agentlogic-mcp.agentlogic.workers.dev`.
+- `src/registrations.js` — the ERC-8004 registration records the
+  remote Worker serves.
 - `server.json` — official MCP Registry metadata
   (`io.github.agentlogichq/agentlogic-mcp-server`).
+- `LICENSE` — MIT License, copyright AgentLogicHQ.
 
-Built and operated by MyceliaLogic under the AgentLogic brand.
+Built and operated by AgentLogicHQ.

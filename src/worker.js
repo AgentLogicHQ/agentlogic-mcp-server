@@ -1,4 +1,4 @@
-// agentlogic-mcp-server, remote edition: the same 30 tools as the
+// agentlogic-mcp-server, remote edition: the same tools as the
 // stdio server (src/server.js), served over the MCP Streamable HTTP
 // transport as a Cloudflare Worker.
 //
@@ -16,6 +16,7 @@
 // the MCP host or marketplace layer.
 
 import { callTool, listTools } from "./tools.js";
+import { REGISTRATIONS } from "./registrations.js";
 
 const SERVER_NAME = "agentlogic-mcp-server";
 const SERVER_VERSION = "1.0.0";
@@ -82,6 +83,58 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // ERC-8004 agent registration files (see ./registrations.js).
+    if (url.pathname === "/registrations" && request.method === "GET") {
+      return jsonResponse(200, {
+        registrations: Object.keys(REGISTRATIONS).map((slug) => ({
+          slug,
+          url: `/registrations/${slug}.json`,
+          name: REGISTRATIONS[slug].name,
+        })),
+      });
+    }
+    const regMatch = url.pathname.match(/^\/registrations\/([a-z\-]+)\.json$/);
+    if (regMatch && request.method === "GET") {
+      const doc = REGISTRATIONS[regMatch[1]];
+      if (doc) return jsonResponse(200, doc);
+      return jsonResponse(404, { ok: false, error: "unknown registration" });
+    }
+
+    // Machine-readable catalogue for LLM/agent crawlers (the five product
+    // Workers each serve their own /llms.txt; this host had none).
+    if (url.pathname === "/llms.txt" && request.method === "GET") {
+      const toolLines = listTools().map((t) => {
+        const desc = String(t.description || "").replace(/\s+/g, " ").trim();
+        return `- ${t.name}: ${desc}`;
+      });
+      const body = [
+        "# AgentLogic MCP Server",
+        "",
+        "Shared MCP server for the AgentLogic pay-per-call APIs (website flaw audit, business verification, fetch and extract, site intel, chain data), paid in USDC on Base via x402. Seller: AgentLogicHQ.",
+        "",
+        `MCP endpoint (Streamable HTTP, stateless): POST ${url.origin}/mcp`,
+        "",
+        `## Tools (${toolLines.length})`,
+        "",
+        ...toolLines,
+        "",
+        "## Product APIs (each serves its own /llms.txt and /.well-known/x402)",
+        "",
+        "- Flaw Audit API: https://flaw-audit-api.agentlogic.workers.dev/llms.txt",
+        "- Fetch and Extract API: https://fetch-extract-api.agentlogic.workers.dev/llms.txt",
+        "- Business Verification API: https://business-verify-api.agentlogic.workers.dev/llms.txt",
+        "- Site Intel API: https://site-intel-api.agentlogic.workers.dev/llms.txt",
+        "- Chain Data API: https://chain-data-api.agentlogic.workers.dev/llms.txt",
+        "",
+        "Payment: tool calls that reach a paywalled route return the upstream x402 challenge; payment handling belongs to the MCP host. No accounts, no API keys on this server.",
+        "",
+      ].join("\n");
+      return new Response(body, {
+        status: 200,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
+
     if (url.pathname === "/health") {
       return jsonResponse(200, {
         status: "ok",
@@ -100,7 +153,7 @@ export default {
         transport: "MCP Streamable HTTP (stateless)",
         mcpEndpoint: "/mcp",
         tools: listTools().length,
-        seller: "MyceliaLogic",
+        seller: "AgentLogicHQ",
       });
     }
 

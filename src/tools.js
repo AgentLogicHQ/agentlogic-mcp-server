@@ -94,13 +94,88 @@ export const TOOLS = [
   {
     name: "verify_business",
     description:
-      "Verify a business from its website. Price: $0.02 USDC on Base via x402. Returns one composed verification answer covering existence, liveness, flaw class and the published contact route.",
-    inputSchema: urlInputSchema(),
+      "Verify a business from its website. Price: $0.02 USDC on Base via x402. Returns one composed verification answer covering existence, liveness, flaw class and the published contact route. Optional registry params add a registry block to the same answer: Canada (bn, name, province on the API) and, once deployed, the US pack — country=US with state, entity_id, name, ein, cik or uei adds a usa block with live state registry checks for NY, CO, OR, CT and FL, live federal checks for SEC EDGAR filers and IRS tax-exempt (TEOS) status, a SAM.gov search reference, search_reference blocks for other states, and Delaware status plus EIN/TIN confirmation named as not covered. A registry match is not a government certificate; an EIN is never verified, only corroborated where a register itself publishes it.",
+    inputSchema: chainInputSchema(
+      {
+        url: { type: "string", description: "Website URL to verify." },
+        name: { type: "string", description: "Optional legal business name for the registry checks." },
+        country: { type: "string", description: "Optional country for the registry packs: US or CA." },
+        state: { type: "string", description: "Optional US state or DC code. NY, CO, OR, CT and FL are checked live; other states return search_reference blocks. Without a state, only the federal blocks run." },
+        entity_id: { type: "string", description: "Optional US state register entity number (NY DOS ID, CO entity ID, OR registry number, CT account number, FL document number)." },
+        ein: { type: "string", description: "Optional US federal EIN, 9 digits. Never a lookup key and never verified; corroborates only where a register publishes it." },
+        cik: { type: "string", description: "Optional SEC CIK number; selects the EDGAR filer directly (SEC filers only)." },
+        uei: { type: "string", description: "Optional SAM.gov Unique Entity ID, 12 characters (SAM.gov is a search reference in v1)." },
+      },
+      ["url"]
+    ),
     price: "$0.02",
     service: "business verification API",
     method: "GET",
     baseKey: "BUSINESS_VERIFY_BASE_URL",
     path: "/verify",
+    argSpec: [
+      { name: "url", required: true },
+      { name: "name", required: false },
+      { name: "country", required: false },
+      { name: "state", required: false },
+      { name: "entity_id", required: false },
+      { name: "ein", required: false },
+      { name: "cik", required: false },
+      { name: "uei", required: false },
+    ],
+    toQuery: (args) => ({
+      url: args.url,
+      ...(args.name ? { name: args.name } : {}),
+      ...(args.country ? { country: args.country } : {}),
+      ...(args.state ? { state: args.state } : {}),
+      ...(args.entity_id ? { entity_id: args.entity_id } : {}),
+      ...(args.ein ? { ein: args.ein } : {}),
+      ...(args.cik ? { cik: args.cik } : {}),
+      ...(args.uei ? { uei: args.uei } : {}),
+    }),
+  },
+  {
+    name: "verify_business_deep",
+    description:
+      "Deep-verify a business: everything verify_business returns, plus OFAC sanctions screening of the supplied name. Price: $0.05 USDC on Base via x402. The sanctions block screens the name against the US Treasury OFAC lists (SDN List and Consolidated Non-SDN Lists) from a dated bulk snapshot, with the snapshot date, age and staleness labelled; matching is normalized-name matching only and each hit states its match basis (exact primary name, exact alias, or partial token containment) and the listed entry's programs. A hit is a flag for human review, not a legal determination that the screened party is a sanctioned party; a clear screen is not a legal determination either. Supply name to run the screen; without a name the block reports that no screen ran. The registry params behave exactly as on verify_business. Built Dec 3, 2026; takes effect when the deep route deploys on the business verification API.",
+    inputSchema: chainInputSchema(
+      {
+        url: { type: "string", description: "Website URL to verify." },
+        name: { type: "string", description: "Legal business name: used by the registry checks and screened against the OFAC sanctions lists." },
+        country: { type: "string", description: "Optional country for the registry packs: US or CA." },
+        state: { type: "string", description: "Optional US state or DC code. Without a state, only the federal blocks run." },
+        entity_id: { type: "string", description: "Optional US state register entity number (NY DOS ID, CO entity ID, OR registry number, CT account number, FL document number)." },
+        ein: { type: "string", description: "Optional US federal EIN, 9 digits. Never a lookup key and never verified; corroborates only where a register publishes it." },
+        cik: { type: "string", description: "Optional SEC CIK number; selects the EDGAR filer directly (SEC filers only)." },
+        uei: { type: "string", description: "Optional SAM.gov Unique Entity ID, 12 characters (SAM.gov is a search reference in v1)." },
+      },
+      ["url"]
+    ),
+    price: "$0.05",
+    service: "business verification API",
+    method: "GET",
+    baseKey: "BUSINESS_VERIFY_BASE_URL",
+    path: "/verify/deep",
+    argSpec: [
+      { name: "url", required: true },
+      { name: "name", required: false },
+      { name: "country", required: false },
+      { name: "state", required: false },
+      { name: "entity_id", required: false },
+      { name: "ein", required: false },
+      { name: "cik", required: false },
+      { name: "uei", required: false },
+    ],
+    toQuery: (args) => ({
+      url: args.url,
+      ...(args.name ? { name: args.name } : {}),
+      ...(args.country ? { country: args.country } : {}),
+      ...(args.state ? { state: args.state } : {}),
+      ...(args.entity_id ? { entity_id: args.entity_id } : {}),
+      ...(args.ein ? { ein: args.ein } : {}),
+      ...(args.cik ? { cik: args.cik } : {}),
+      ...(args.uei ? { uei: args.uei } : {}),
+    }),
   },
   {
     name: "fetch_page",
@@ -167,6 +242,37 @@ export const TOOLS = [
     method: "GET",
     baseKey: "SITE_INTEL_BASE_URL",
     path: "/mailcheck",
+  },
+  {
+    name: "ai_visibility",
+    description:
+      "Run an AI visibility readiness audit of a site on a 100-point rubric. Price: $0.05 USDC on Base via x402. Returns earned, checkedMaximum, scaledScore and coveragePct together, per-criterion results, and every criterion that could not be verified from the target's own website (GBP, reviews, directories) as notChecked with a reason. Readiness only, not a ranking guarantee. Optional caller-supplied facts the caller already knows enable extra criteria: name enables the social-profile name consistency check, city enables the city and service-area check, and services (a comma-separated list) enables the dedicated service-page check; criteria whose inputs are not supplied come back notChecked.",
+    inputSchema: chainInputSchema(
+      {
+        url: { type: "string", description: "Website URL to audit." },
+        name: { type: "string", description: "Optional business name, as the caller knows it. Enables the social-profile name consistency criterion." },
+        city: { type: "string", description: "Optional city the business serves. Enables the city and service-area criterion." },
+        services: { type: "string", description: "Optional comma-separated list of the business's core services. Enables the dedicated service-page criterion." },
+      },
+      ["url"]
+    ),
+    price: "$0.05",
+    service: "site intel API",
+    method: "GET",
+    baseKey: "SITE_INTEL_BASE_URL",
+    path: "/ai-visibility",
+    argSpec: [
+      { name: "url", required: true },
+      { name: "name", required: false },
+      { name: "city", required: false },
+      { name: "services", required: false },
+    ],
+    toQuery: (args) => ({
+      url: args.url,
+      ...(args.name ? { name: args.name } : {}),
+      ...(args.city ? { city: args.city } : {}),
+      ...(args.services ? { services: args.services } : {}),
+    }),
   },
   {
     name: "chain_balance",
