@@ -2,10 +2,17 @@
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/agentlogichq-agentlogic-mcp-server-vxfsh8?v=dc5bdc39985ce44f03467a9abff44985)](https://m8ven.ai/mcp/agentlogichq-agentlogic-mcp-server-vxfsh8?s=readme)
 
-Thirty-two MCP tools wrapping the AgentLogic pay-per-call APIs, so any MCP host can audit websites, verify businesses, fetch and extract web pages, run site intelligence checks, and read on-chain data. Every upstream call is paid per call in USDC on Base via the x402 protocol; prices are stated in each tool's description.
+Thirty-two MCP tools wrapping the AgentLogic pay-per-call APIs, so any MCP
+host can audit websites, verify businesses, fetch and extract web
+pages, run site intelligence checks, and read on-chain data. Every
+upstream call is paid per call in USDC on Base via the x402 protocol;
+prices are stated in each tool's description.
 
-- **Remote (hosted, recommended):** MCP Streamable HTTP at `https://agentlogic-mcp.agentlogic.workers.dev/mcp` (stateless, no session). Point any remote-MCP-capable client at that URL.
-- **Local (stdio):** `node src/server.js` runs the same tools over stdio with zero runtime dependencies.
+- **Remote (hosted, recommended):** MCP Streamable HTTP at
+`https://agentlogic-mcp.agentlogic.workers.dev/mcp` (stateless, no
+session). Point any remote-MCP-capable client at that URL.
+- **Local (stdio):** `node src/server.js` runs the same tools over
+stdio with zero runtime dependencies.
 
 ## The tools
 
@@ -19,7 +26,12 @@ Thirty-two MCP tools wrapping the AgentLogic pay-per-call APIs, so any MCP host 
 
 ## How payment works
 
-This server holds no keys and sends no payment headers. The upstream APIs answer unpaid calls with an x402 payment challenge (HTTP 402, USDC on Base, payable to the AgentLogic wallet). Payment handling is the MCP host or marketplace layer's job: hosts that support x402 can settle the challenge and retry the call; hosts that do not will see the challenge details returned as a tool error.
+This server holds no keys and sends no payment headers. The upstream
+APIs answer unpaid calls with an x402 payment challenge (HTTP 402,
+USDC on Base, payable to the AgentLogic wallet). Payment handling is
+the MCP host or marketplace layer's job: hosts that support x402 can
+settle the challenge and retry the call; hosts that do not will see
+the challenge details returned as a tool error.
 
 ## Running the stdio server
 
@@ -27,15 +39,23 @@ This server holds no keys and sends no payment headers. The upstream APIs answer
 node src/server.js
 ```
 
-Upstream base URLs default to the live deployments for the remote Worker (see `wrangler.toml`). For the stdio server, override with environment variables when pointing at local instances: `FLAW_AUDIT_BASE_URL`, `BUSINESS_VERIFY_BASE_URL`, `FETCH_EXTRACT_BASE_URL`, `SITE_INTEL_BASE_URL`, `CHAIN_DATA_BASE_URL`.
+Upstream base URLs default to the live deployments for the remote
+Worker (see `wrangler.toml`). For the stdio server, override with
+environment variables when pointing at local instances:
+`FLAW_AUDIT_BASE_URL`, `BUSINESS_VERIFY_BASE_URL`,
+`FETCH_EXTRACT_BASE_URL`, `SITE_INTEL_BASE_URL`, `CHAIN_DATA_BASE_URL`.
 
 ## Layout
 
-- `src/tools.js` — the 32 tool definitions and the upstream caller, shared by both transports.
+- `src/tools.js` — the 32 tool definitions and the upstream caller,
+shared by both transports.
 - `src/server.js` — stdio transport (newline-delimited JSON-RPC 2.0).
-- `src/worker.js` — Cloudflare Worker implementing MCP Streamable HTTP, deployed as `agentlogic-mcp.agentlogic.workers.dev`.
-- `src/registrations.js` — the ERC-8004 registration records the remote Worker serves.
-- `server.json` — official MCP Registry metadata (`io.github.agentlogichq/agentlogic-mcp-server`).
+- `src/worker.js` — Cloudflare Worker implementing MCP Streamable
+HTTP, deployed as `agentlogic-mcp.agentlogic.workers.dev`.
+- `src/registrations.js` — the ERC-8004 registration records the
+remote Worker serves.
+- `server.json` — official MCP Registry metadata
+(`io.github.agentlogichq/agentlogic-mcp-server`).
 - `LICENSE` — MIT License, copyright AgentLogicHQ.
 
 Built and operated by AgentLogicHQ.
